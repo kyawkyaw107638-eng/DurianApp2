@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ဒူးရင်းခြံ - D1 စိုက်ကွက်</title>
+    <style>
+        * { font-family: 'Pyidaungsu', 'Myanmar3', 'Noto Sans Myanmar', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f8f9fa; padding: 15px; color: #333; min-height: 100vh; }
+        .container { max-width: 750px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%); color: white; padding: 20px; border-radius: 10px 10px 0 0; text-align: center; margin-bottom: 15px; }
+        .header h1 { font-size: 24px; margin-bottom: 5px; font-weight: 700; }
+        .header h2 { font-size: 16px; opacity: 0.9; font-weight: 400; }
+        .total-count-badge { display: inline-block; background: rgba(255, 255, 255, 0.2); padding: 5px 15px; border-radius: 20px; margin-top: 5px; font-size: 14px; font-weight: 600; }
+        .search-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .search-title { font-size: 16px; font-weight: 600; color: #2E7D32; margin-bottom: 15px; text-align: center; }
+        .search-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        @media (max-width: 600px) { .search-row { flex-direction: column; } }
+        .search-field { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .field-label { font-size: 14px; font-weight: 600; color: #444; }
+        .field-input { padding: 10px; border: 2px solid #4CAF50; border-radius: 6px; font-size: 15px; width: 100%; background: #f9f9f9; }
+        .search-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .search-btn, .reset-btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .search-btn { background: #2E7D32; color: white; flex: 2; }
+        .reset-btn { background: #757575; color: white; flex: 1; }
+        .results-info { background: #E8F5E9; padding: 12px 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #C8E6C9; }
+        .results-count { font-size: 14px; color: #2E7D32; font-weight: 600; }
+        .results-count span { font-size: 16px; color: #1B5E20; font-weight: 700; }
+        .tree-card { background: white; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 20px; overflow: hidden; border: 1px solid #e0e0e0; }
+        .tree-header { background: #2196F3; color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .tree-title { font-size: 20px; font-weight: 700; }
+        .tree-nav button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 6px; margin-left: 8px; cursor: pointer; font-weight: 600; }
+        .tree-info { padding: 20px; }
+        .info-table { width: 100%; border-collapse: collapse; }
+        .info-table tr { border-bottom: 1px solid #f0f0f0; }
+        .info-table td { padding: 14px 0; font-size: 15px; }
+        .info-label { color: #555; font-weight: 600; width: 45%; padding-left: 15px; }
+        .info-value { color: #222; font-weight: 600; text-align: right; padding-right: 15px; }
+        .loading { text-align: center; padding: 40px; color: #666; background: white; border-radius: 10px; margin: 20px 0; }
+        .error { background: #ffebee; color: #d32f2f; padding: 20px; border-radius: 10px; margin: 20px 0; text-align: center; }
+        .no-data { text-align: center; padding: 40px; color: #666; background: white; border-radius: 10px; margin: 20px 0; }
+        .footer { background: #F5F5F5; padding: 20px; border-radius: 12px; margin-top: 25px; text-align: center; }
+        .action-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+        .action-btn { background: #2E7D32; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; font-size: 15px; }
+        .refresh-btn { background: #FF9800; }
+        .qrcode-btn { background: #2196F3; }
+        .export-btn { background: #9C27B0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ဒူးရင်းခြံ - D1 စိုက်ကွက်</h1>
+            <div class="total-count-badge">စုစုပေါင်းအပင်: <span id="header-total-count">၀</span> ပင်</div>
+            <h2>အပင်အချက်အလက် စီမံခန့်ခွဲရေးစနစ်</h2>
+        </div>
+
+        <div class="search-box">
+            <div class="search-title">🔍 အပင်အချက်အလက်ရှာဖွေရန်</div>
+            <div class="search-row">
+                <div class="search-field"><div class="field-label">📊 လိုင်းနံပါတ်</div><input type="text" id="search-line" class="field-input" placeholder="ဥပမာ: 1, 2, 3"></div>
+                <div class="search-field"><div class="field-label">🌳 အပင်နံပါတ်</div><input type="text" id="search-plant" class="field-input" placeholder="ဥပမာ: 1, 2, 3"></div>
+                <div class="search-field"><div class="field-label">🍈 မျိုးကွဲ</div><input type="text" id="search-variety" class="field-input" placeholder="ဥပမာ: MSK, D24"></div>
+            </div>
+            <div class="search-actions">
+                <button onclick="searchTree()" class="search-btn">🔍 ရှာမယ်</button>
+                <button onclick="resetSearch()" class="reset-btn">🔄 ပြန်စမယ်</button>
+            </div>
+        </div>
+
+        <div id="results-info" class="results-info" style="display:none;"><div class="results-count">ရှာဖွေမှုရလဒ်: <span id="filtered-count">0</span> ပင်</div></div>
+
+        <div id="loading" class="loading"><div style="font-size:32px;margin-bottom:15px;">⏳</div>Google Sheet မှ အချက်အလက်များ ရယူနေသည်...</div>
+
+        <div id="error-message" class="error" style="display:none;"></div>
+
+        <div id="no-data" class="no-data" style="display:none;"><div style="font-size:48px;margin-bottom:15px;">📭</div><h3>အချက်အလက်မတွေ့ပါ</h3><p>ရှာဖွေမှုနှင့် ကိုက်ညီသော အချက်အလက်များ မတွေ့ပါ</p></div>
+
+        <div id="tree-card" class="tree-card" style="display:none;">
+            <div class="tree-header">
+                <div><div class="tree-title" id="current-tree">D1-1-1</div><div style="font-size:14px;opacity:0.9;margin-top:5px;" id="tree-variety">MSK</div></div>
+                <div class="tree-nav"><button onclick="prevTree()">← ယခင်</button><button onclick="nextTree()">နောက် →</button></div>
+            </div>
+            <div class="tree-info"><table class="info-table" id="tree-details"></table></div>
+        </div>
+
+        <div class="footer">
+            <div style="color:#666;font-size:14px;margin-bottom:15px;" id="last-updated">နောက်ဆုံးမွမ်းမံချိန်: ယနေ့ 00:00:00</div>
+            <div class="action-btns">
+                <button onclick="refreshData()" class="action-btn refresh-btn">🔄 ဒေတာပြန်လည်ရယူရန်</button>
+                <button onclick="exportToExcel()" class="action-btn export-btn">📥 Excel ထုတ်ယူရန်</button>
+                <button onclick="generateQR()" class="action-btn qrcode-btn">📱 QR Code ရယူရန်</button>
+                <a href="https://docs.google.com/spreadsheets/d/1if7VpNVn1e7ZJDscEHNEgddzTGZQXOefpcLQowdcj7g/edit" class="action-btn" target="_blank">📊 Google Sheet ကြည့်ရန်</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHEET_ID = '1if7VpNVn1e7ZJDscEHNEgddzTGZQXOefpcLQowdcj7g';
+        let allTrees = [], filteredTrees = [], currentIndex = 0;
+
+        window.onload = function() {
+            ['search-line','search-plant','search-variety'].forEach(id => {
+                document.getElementById(id).addEventListener('keypress', e => { if(e.key === 'Enter') searchTree(); });
+            });
+            loadTreeData();
+            setInterval(() => refreshData(true), 1800000);
+        };
+
+        async function loadTreeData() {
+            try {
+                showLoading(true); hideError(); hideNoData(); hideTreeCard(); hideResultsInfo();
+                const response = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`);
+                if (!response.ok) throw new Error('Google Sheet ချိတ်ဆက်မှုမအောင်မြင်ပါ');
+                const csvText = await response.text();
+                const rows = parseCSV(csvText);
+                if (rows.length > 1) processSheetData(rows); else createTestData();
+                updateHeaderTotalCount(); showResultsInfo();
+                if (filteredTrees.length > 0) { showTree(0); hideNoData(); } else { showNoData(); }
+                updateLastUpdated(); showLoading(false);
+            } catch (error) {
+                createTestData(); updateHeaderTotalCount(); showResultsInfo();
+                if (filteredTrees.length > 0) { showTree(0); hideNoData(); }
+                updateLastUpdated(); showLoading(false);
+                showError('⚠️ Demo mode: Google Sheet နဲ့ချိတ်ဆက်လို့မရသေးပါ။<br>Test data များနဲ့ပြသထားပါတယ်။');
+            }
+        }
+
+        function createTestData() {
+            allTrees = [
+                {id:'D1-1-1',block:'D1',line:'1',plant:'1',variety:'MSK',age:'5',year:'2020',flower:'01-12-2025',bloom:'05-12-2025',pollinate:'10-12-2025',fruits:'၂၅',estimate:'01-04-2026',actual:'',remark:'ပန်းစထွက်ပြီး'},
+                {id:'D1-1-2',block:'D1',line:'1',plant:'2',variety:'MSK',age:'5',year:'2020',flower:'02-12-2025',bloom:'06-12-2025',pollinate:'11-12-2025',fruits:'၃၀',estimate:'05-04-2026',actual:'',remark:'ပန်းပွင့်ပြီး'},
+                {id:'D1-2-1',block:'D1',line:'2',plant:'1',variety:'D24',age:'4',year:'2021',flower:'05-12-2025',bloom:'10-12-2025',pollinate:'15-12-2025',fruits:'၂၀',estimate:'10-04-2026',actual:'',remark:'ဝတ်မှုန်ကူးပြီး'},
+                {id:'D1-3-1',block:'D1',line:'3',plant:'1',variety:'Black Thorn',age:'3',year:'2022',flower:'',bloom:'',pollinate:'',fruits:'',estimate:'',actual:'',remark:'ငယ်သေးသည်'}
+            ];
+            filteredTrees = [...allTrees];
+        }
+
+        function processSheetData(rows) {
+            const headers = rows[0].map(h => h ? h.trim() : '');
+            allTrees = [];
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.length < 2) continue;
+                const getValue = (col) => { const idx = headers.findIndex(h => h === col); return idx !== -1 && row[idx] ? row[idx].trim() : ''; };
+                const block = getValue('Block No.') || 'D1', line = getValue('Line No.'), plant = getValue('Plant No.');
+                if (!line || !plant) continue;
+                allTrees.push({
+                    id: `${block}-${line}-${plant}`, block, line, plant,
+                    variety: getValue('Variety') || 'Unknown', age: getValue('Age'), year: getValue('Planting Year'),
+                    flower: formatDate(getValue('Flower Initation')), bloom: formatDate(getValue('Full Bloom')),
+                    pollinate: formatDate(getValue('Pollination Date')), fruits: getValue('Fruit Count'),
+                    estimate: formatDate(getValue('Est. Harvest')), actual: formatDate(getValue('Actual Harvest')),
+                    remark: getValue('Remark')
+                });
+            }
+            allTrees.sort((a,b) => { const la=parseInt(a.line)||0, lb=parseInt(b.line)||0; if(la!==lb)return la-lb; return (parseInt(a.plant)||0)-(parseInt(b.plant)||0); });
+            filteredTrees = [...allTrees];
+        }
+
+        function showTree(index) {
+            if (filteredTrees.length === 0) return;
+            currentIndex = index;
+            const tree = filteredTrees[index];
+            document.getElementById('current-tree').textContent = tree.id;
+            document.getElementById('tree-variety').textContent = tree.variety;
+            document.getElementById('tree-details').innerHTML = `
+                <tr><td class="info-label">စိုက်ကွက်အမှတ်</td><td class="info-value">${tree.block}</td></tr>
+                <tr><td class="info-label">လိုင်းနံပါတ်</td><td class="info-value">${tree.line||'–'}</td></tr>
+                <tr><td class="info-label">အပင်နံပါတ်</td><td class="info-value">${tree.plant||'–'}</td></tr>
+                <tr><td class="info-label">မျိုးကွဲ</td><td class="info-value">${tree.variety||'–'}</td></tr>
+                <tr><td class="info-label">အသက် (နှစ်)</td><td class="info-value">${tree.age?tree.age+' နှစ်':'–'}</td></tr>
+                <tr><td class="info-label">စိုက်နှစ်</td><td class="info-value">${tree.year||'–'}</td></tr>
+                <tr><td class="info-label">ပန်းစထွက်သည့်ရက်</td><td class="info-value">${tree.flower||'–'}</td></tr>
+                <tr><td class="info-label">ပန်းပွင့်သည့်ရက်</td><td class="info-value">${tree.bloom||'–'}</td></tr>
+                <tr><td class="info-label">ဝတ်မှုန်ကူးသည့်ရက်</td><td class="info-value">${tree.pollinate||'–'}</td></tr>
+                <tr><td class="info-label">အသီးအရေအတွက်</td><td class="info-value">${tree.fruits||'–'}</td></tr>
+                <tr><td class="info-label">ခန့်မှန်းအသီးခူးမည့်ရက်</td><td class="info-value">${tree.estimate||'–'}</td></tr>
+                <tr><td class="info-label">အသီးခူးသည့်ရက်</td><td class="info-value">${tree.actual||'–'}</td></tr>
+                <tr><td class="info-label">မှတ်ချက်</td><td class="info-value">${tree.remark||'–'}</td></tr>
+            `;
+            showTreeCard();
+        }
+
+        function searchTree() {
+            const line = document.getElementById('search-line').value.trim();
+            const plant = document.getElementById('search-plant').value.trim();
+            const variety = document.getElementById('search-variety').value.trim();
+            
+            if (!line && !plant && !variety) filteredTrees = [...allTrees];
+            else filteredTrees = allTrees.filter(tree => {
+                let match = true;
+                if (line) match = match && tree.line.toString() === line;
+                if (plant) match = match && tree.plant.toString() === plant;
+                if (variety) match = match && tree.variety.toLowerCase().includes(variety.toLowerCase());
+                return match;
+            });
+            
+            document.getElementById('filtered-count').textContent = filteredTrees.length.toLocaleString('my-MM');
+            document.getElementById('results-info').style.display = 'block';
+            if (filteredTrees.length > 0) { showTree(0); hideNoData(); } else { hideTreeCard(); showNoData(); }
+        }
+
+        function resetSearch() {
+            document.getElementById('search-line').value = '';
+            document.getElementById('search-plant').value = '';
+            document.getElementById('search-variety').value = '';
+            searchTree();
+        }
+
+        function updateHeaderTotalCount() { document.getElementById('header-total-count').textContent = allTrees.length.toLocaleString('my-MM'); }
+        function updateLastUpdated() { const now = new Date(); const timeStr = now.toLocaleString('my-MM', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); document.getElementById('last-updated').textContent = `နောက်ဆုံးမွမ်းမံချိန်: ယနေ့ ${timeStr}`; }
+        function refreshData(silent=false) { if(!silent) alert('ဒေတာများ ပြန်လည်ရယူနေပါသည်...'); loadTreeData(); }
+        function parseCSV(text) { const rows=[]; let row=[], value='', inQuotes=false; for(let i=0;i<text.length;i++){ const char=text[i], next=text[i+1]; if(char==='"'){ if(inQuotes && next==='"'){value+='"';i++;}else inQuotes=!inQuotes;} else if(char===',' && !inQuotes){row.push(value.trim());value='';} else if(char==='\n' && !inQuotes){row.push(value.trim());rows.push(row);row=[];value='';} else value+=char;} if(value.trim()!==''||row.length>0){row.push(value.trim());rows.push(row);} return rows; }
+        function formatDate(d) { return (!d||d.trim()===''||d.toLowerCase()==='n/a'||d==='–')?'–':d; }
+        function prevTree() { if(filteredTrees.length===0)return; currentIndex=(currentIndex-1+filteredTrees.length)%filteredTrees.length; showTree(currentIndex); }
+        function nextTree() { if(filteredTrees.length===0)return; currentIndex=(currentIndex+1)%filteredTrees.length; showTree(currentIndex); }
+        function exportToExcel() { if(filteredTrees.length===0){alert('ထုတ်ယူရန် အချက်အလက်များ မရှိပါ။');return;} alert('Excel export feature will be added later.'); }
+        function generateQR() { const tree=filteredTrees[currentIndex]; if(!tree){alert('QR Code ဖန်တီးရန် အချက်အလက်များ မရှိပါ။');return;} alert(`"${tree.id}" QR Code:\n\nhttps://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(window.location.href.split('?')[0]+'?tree='+tree.id)}`); }
+        function showLoading(s){document.getElementById('loading').style.display=s?'block':'none';}
+        function showError(m){document.getElementById('error-message').innerHTML=m;document.getElementById('error-message').style.display='block';}
+        function hideError(){document.getElementById('error-message').style.display='none';}
+        function showNoData(){document.getElementById('no-data').style.display='block';}
+        function hideNoData(){document.getElementById('no-data').style.display='none';}
+        function showTreeCard(){document.getElementById('tree-card').style.display='block';}
+        function hideTreeCard(){document.getElementById('tree-card').style.display='none';}
+        function showResultsInfo(){document.getElementById('results-info').style.display='block';}
+        function hideResultsInfo(){document.getElementById('results-info').style.display='none';}
+    </script>
+</body>
+</html>
